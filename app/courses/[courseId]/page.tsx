@@ -147,6 +147,9 @@ export default function CoursePage() {
       <section className="mt-10" aria-labelledby="jobs-heading">
         <h2 id="jobs-heading" className="font-display text-xl font-bold">Live casual jobs this skill opens up</h2>
         <p className="mt-1 text-sm text-ink-secondary">Read live from Kazi Connect in {course.county}, so they can be a few minutes old.</p>
+        {user.role === 'graduate' && !enrolment && (
+          <p className="mt-2 text-sm font-semibold">Enrol in this course to apply for these shifts. Employers take graduates who are training in the skill.</p>
+        )}
         <div className="mt-4 space-y-3">
           <ErrorNote message={jobsError} />
           {jobsError && <Button tone="plain" onClick={loadJobs}>Try again</Button>}
@@ -169,9 +172,12 @@ export default function CoursePage() {
                   </h3>
                   <p className="text-sm text-ink-secondary">{job.area}, {job.county} · {job.duration}</p>
                   <p className="tabular mt-1 font-mono text-sm font-bold">{formatKESRange(job.payRange.minKes, job.payRange.maxKes)}</p>
+                  {job.places > 1 && (
+                    <p className="mt-1 text-sm font-semibold">{job.placesOpen} of {job.places} places open</p>
+                  )}
                   <p className="mt-1 text-xs text-ink-muted">Ref <span className="font-mono">{shiftRef(job.jobId)}</span></p>
                 </div>
-                {user.role === 'graduate' && applying !== job.jobId && (
+                {user.role === 'graduate' && enrolment && applying !== job.jobId && (
                   <Button tone="action" onClick={() => { setApplying(job.jobId); setApplyError(null); setDate(tomorrowMorning()); setNote(''); }}>Apply for shift</Button>
                 )}
               </div>

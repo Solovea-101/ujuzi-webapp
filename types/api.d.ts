@@ -852,7 +852,7 @@ export interface paths {
         put?: never;
         /**
          * Apply for a Kazi job on the graduate's behalf (Endpoint 15, G3)
-         * @description Ujuzi creates the application at Kazi Connect for the logged in graduate and keeps Kazi's application id. The job must exist and be active, and preferredDate must be in the future. Each call makes a new application, so this is not idempotent.
+         * @description Ujuzi creates the application at Kazi Connect for the logged in graduate and keeps Kazi's application id. The job must exist and be active, and preferredDate must be in the future. Since 0.5.1 the graduate must also be enrolled in a course of the job's skill (the job's category), or the answer is 403 with a message saying so; Ujuzi reads the job from Kazi Connect (its Endpoint 3) to check. A job Kazi does not know answers 400 and a closed one 409, as before. Each call makes a new application, so this is not idempotent.
          */
         post: {
             parameters: {
@@ -1355,6 +1355,16 @@ export interface components {
                 /** @example 22000 */
                 maxKes: number;
             };
+            /**
+             * @description How many people the job takes (since 0.6.0). 1 for most jobs. A job Kazi Connect opened from an event organiser's accepted offer takes one person per worker offered (Kazi Connect 1.5.0 sends it as places).
+             * @example 3
+             */
+            places: number;
+            /**
+             * @description How many of those places nobody has been accepted for yet (since 0.6.0): places minus Kazi Connect's placesFilled. Listed jobs are active, so this is at least 1. Several graduates can apply for one place.
+             * @example 2
+             */
+            placesOpen: number;
         };
         NewApplication: {
             /** @example job_12345 */

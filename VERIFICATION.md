@@ -6,9 +6,9 @@ The script starts the server with the in-memory store, sends real requests to ev
 
 ## Latest run
 
-- Contract: `openapi.yaml` version 0.5.0 (OpenAPI 3.0.3).
+- Contract: `openapi.yaml` version 0.6.0 (OpenAPI 3.0.3).
 - Operations: 26 of 26 built, 0 not built yet.
-- Cases: 199 sent, 199 passed, 0 failed.
+- Cases: 200 sent, 200 passed, 0 failed.
 - Result: **PASS**
 
 "Fields checked" counts every field in the answer that was compared with the contract for its exact name, type, allowed values and format. Dates must be UTC with a Z and no milliseconds. A field the contract does not declare, or a declared field that is missing, fails the case.
@@ -144,8 +144,8 @@ The script starts the server with the in-memory store, sends real requests to ev
 | `PATCH /api/bookings/{bookingId}` | no token: 401 | `/api/bookings/bkg_6002` | 401 | 401 | 1 |  | pass |
 | `PATCH /api/bookings/{bookingId}` | a partner key is not a login: 401 | `/api/bookings/bkg_6002` | 401 | 401 | 1 |  | pass |
 | `PATCH /api/bookings/{bookingId}` | body over 20 KB: 413 | `/api/bookings/bkg_6002` | 413 | 413 | 1 |  | pass |
-| `GET /api/courses/{courseId}/job-matches` | the active catering jobs in Nairobi | `/api/courses/crs_501/job-matches` | 200 | 200 | 20 |  | pass |
-| `GET /api/courses/{courseId}/job-matches` | another county, in lower case | `/api/courses/crs_505/job-matches?county=kiambu` | 200 | 200 | 10 |  | pass |
+| `GET /api/courses/{courseId}/job-matches` | the active catering jobs in Nairobi | `/api/courses/crs_501/job-matches` | 200 | 200 | 24 |  | pass |
+| `GET /api/courses/{courseId}/job-matches` | another county, in lower case | `/api/courses/crs_505/job-matches?county=kiambu` | 200 | 200 | 12 |  | pass |
 | `GET /api/courses/{courseId}/job-matches` | nothing matches: [] with 200 | `/api/courses/crs_509/job-matches` | 200 | 200 | 0 |  | pass |
 | `GET /api/courses/{courseId}/job-matches` | an unknown county: 400 | `/api/courses/crs_501/job-matches?county=Narnia` | 400 | 400 | 1 |  | pass |
 | `GET /api/courses/{courseId}/job-matches` | an unknown course: 404 | `/api/courses/crs_999/job-matches` | 404 | 404 | 1 |  | pass |
@@ -162,6 +162,7 @@ The script starts the server with the in-memory store, sends real requests to ev
 | `POST /api/me/applications` | a date in the past: 400 | `/api/me/applications` | 400 | 400 | 1 |  | pass |
 | `POST /api/me/applications` | the studentId cannot be chosen: 400 | `/api/me/applications` | 400 | 400 | 1 |  | pass |
 | `POST /api/me/applications` | a staff member cannot apply: 403 | `/api/me/applications` | 403 | 403 | 1 |  | pass |
+| `POST /api/me/applications` | a graduate not enrolled in a course of the job's skill: 403 | `/api/me/applications` | 403 | 403 | 1 |  | pass |
 | `POST /api/me/applications` | no token: 401 | `/api/me/applications` | 401 | 401 | 1 |  | pass |
 | `POST /api/me/applications` | body over 20 KB: 413 | `/api/me/applications` | 413 | 413 | 1 |  | pass |
 | `POST /api/me/applications` | Kazi down: our own 502 | `/api/me/applications` | 502 | 502 | 1 |  | pass |

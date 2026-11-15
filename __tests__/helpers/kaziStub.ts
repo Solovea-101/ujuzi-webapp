@@ -20,6 +20,8 @@ export interface StubJob {
   urgent: boolean;
   status: 'active' | 'closed';
   payRange: { min: number; max: number };
+  places?: number;       // Kazi Connect 1.5.0: only on a job that takes more than one person
+  placesFilled?: number;
 }
 
 export type StubStatus = 'pending' | 'accepted' | 'filled';

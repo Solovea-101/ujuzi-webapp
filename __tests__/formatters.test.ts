@@ -74,7 +74,7 @@ describe('dates are written in Kenyan time', () => {
 });
 
 describe('the job cache', () => {
-  const job = { jobId: 'job_12345', title: 'Banquet Server', category: 'catering' as const, county: 'Nairobi', area: 'Westlands', duration: 'Weekends', urgent: false, payRange: { minKes: 1200, maxKes: 1800 } };
+  const job = { jobId: 'job_12345', title: 'Banquet Server', category: 'catering' as const, county: 'Nairobi', area: 'Westlands', duration: 'Weekends', urgent: false, payRange: { minKes: 1200, maxKes: 1800 }, places: 1, placesOpen: 1 };
   const store = new Map<string, string>();
   const install = (blocked = false) => {
     (globalThis as { window?: unknown }).window = {

@@ -3,9 +3,10 @@ import { cachedOrStale, fetchKazi, KaziRejectedError, KaziUnavailableError, type
 
 /**
  * The only file that knows Kazi Connect's address, paths and field names (typed from types/kazi.d.ts,
- * which is generated from partner-tests/kazi_openapi.yaml). Ujuzi uses endpoints 1, 2, 5, 6, 7, 8 and 9.
- * Endpoints 3 and 4 (one job, one job's status) are not used: the job list carries everything a graduate
- * is shown, including its status, and Kazi itself refuses an application for a job that is gone or closed.
+ * which is generated from partner-tests/kazi_openapi.yaml). Ujuzi uses endpoints 1, 2, 3, 5, 6, 7, 8 and 9.
+ * Endpoint 3 (one job) is read fresh when a graduate applies, so Ujuzi can check the graduate is enrolled in a
+ * course of the job's skill, even for a job opened a minute ago. Endpoint 4 (one job's status) is not used: the
+ * job list carries everything a graduate is shown, and Kazi itself refuses an application for a closed job.
  */
 export type KaziJob = components['schemas']['Job'];
 export type KaziApplication = components['schemas']['Application'];
@@ -82,6 +83,18 @@ export async function readActiveJobs(filter: { county?: string; category?: strin
 /** The same list without the freshness: for callers that only need the jobs. */
 export async function listActiveJobs(filter: { county?: string; category?: string } = {}): Promise<KaziJob[]> {
   return (await readActiveJobs(filter)).value;
+}
+
+/**
+ * Endpoint 3: one job, read fresh (never from the 5 minute cache), for the skill check when a graduate applies.
+ * undefined is Kazi's empty 400 or 404: no such job, which Kazi's own answer to the application then reports.
+ */
+export async function getJob(jobId: string): Promise<KaziJob | undefined> {
+  const answer = await fetchKazi(`${base('KAZI_API_URL')}/api/jobs/${encodeURIComponent(jobId)}`, { mode: 'user' });
+  if (answer.status === 400 || answer.status === 404) return undefined;
+  const job = answer.status === 200 ? asJob(answer.body) : undefined;
+  if (!job) throw new KaziUnavailableError(`Kazi Connect answered ${answer.status} to one job`);
+  return job;
 }
 
 // ---- Applications (endpoints 5, 7, 8, 9) ----------------------------------------------------------------

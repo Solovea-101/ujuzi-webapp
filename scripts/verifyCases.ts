@@ -316,6 +316,7 @@ export const CASES: readonly VerifyCase[] = [
   { operation: 'POST /api/me/applications', name: 'a date in the past: 400', request: '/api/me/applications', status: 400, body: { jobId: 'job_12345', preferredDate: '2020-01-01T09:00:00Z' } },
   { operation: 'POST /api/me/applications', name: 'the studentId cannot be chosen: 400', request: '/api/me/applications', status: 400, body: { jobId: 'job_12345', preferredDate: START, studentId: 'grd_0999' } },
   { operation: 'POST /api/me/applications', name: 'a staff member cannot apply: 403', request: '/api/me/applications', status: 403, as: 'westlands', body: { jobId: 'job_12345', preferredDate: START } },
+  { operation: 'POST /api/me/applications', name: 'a graduate not enrolled in a course of the job\'s skill: 403', request: '/api/me/applications', status: 403, as: 'mwanaisha', body: { jobId: 'job_12345', preferredDate: START } },
   { operation: 'POST /api/me/applications', name: 'no token: 401', request: '/api/me/applications', status: 401, as: 'none', body: { jobId: 'job_12345', preferredDate: START } },
   { operation: 'POST /api/me/applications', name: 'body over 20 KB: 413', request: '/api/me/applications', status: 413, body: { jobId: 'job_12345', preferredDate: START, note: 'x'.repeat(21_000) } },
   { operation: 'POST /api/me/applications', name: 'Kazi down: our own 502', request: '/api/me/applications', status: 502, kaziDown: true, body: { jobId: 'job_12348', preferredDate: START } },

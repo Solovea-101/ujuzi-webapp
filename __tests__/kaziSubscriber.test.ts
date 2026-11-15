@@ -304,7 +304,8 @@ describe('when the connection to Kazi breaks', () => {
 
 describe('after a restart', () => {
   it('resumes following every pending application, and none that were decided', async () => {
-    const [a, b, c] = [await apply(SEEDED.achieng), await apply(SEEDED.brian), await apply(SEEDED.mwanaisha, 'job_12346')];
+    // job_12348 is an accommodation job: Mwanaisha is enrolled in an accommodation course, so she may apply for it.
+    const [a, b, c] = [await apply(SEEDED.achieng), await apply(SEEDED.brian), await apply(SEEDED.mwanaisha, 'job_12348')];
     subscriber().stopAll(); // the old process is gone
     const store = await getStore();
     await store.updateKaziApplication(c, { status: 'accepted' });

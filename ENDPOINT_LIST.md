@@ -24,8 +24,8 @@ Every endpoint traces back to a statement in API_NEEDS.md. Paths are nouns, verb
 | 11 | GET | `/api/me` | Returns the logged in user | G1 |
 | 12 | POST | `/api/enrolments` | Enrols the logged in graduate in a course | G2 |
 | 13 | GET | `/api/me/enrolments` | Lists the graduate's enrolments and certificates | G2 |
-| 14 | GET | `/api/courses/{courseId}/job-matches?county={county}` | Lists active Kazi jobs in the course's category, read through Kazi | G3 (U1, U2, U3) |
-| 15 | POST | `/api/me/applications` | Applies for a Kazi job for the graduate | G3 (U4) |
+| 14 | GET | `/api/courses/{courseId}/job-matches?county={county}` | Lists active Kazi jobs in the course's category, read through Kazi, with how many places each has open (since 0.6.0) | G3 (U1, U2, U3) |
+| 15 | POST | `/api/me/applications` | Applies for a Kazi job for the graduate, who must be enrolled in a course of the job's skill (since 0.5.1) | G3 (U3, U4) |
 | 16 | GET | `/api/me/applications` | Lists the graduate's Kazi applications with their latest status | G3 (U5) |
 | 17 | PUT | `/api/me/applications/{id}` | Reschedules a pending application (`id` is Kazi's applicationId) | G3 (U6) |
 | 18 | DELETE | `/api/me/applications/{id}` | Withdraws a pending application | G3 (U6) |

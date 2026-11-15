@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { requireGraduate } from '@/lib/auth/guards';
-import { createApplication, deleteApplication } from '@/lib/clients/kaziClient';
+import { createApplication, deleteApplication, getJob } from '@/lib/clients/kaziClient';
 import { respondToKazi } from '@/lib/clients/respond';
 import { getStore } from '@/lib/db';
 import { fail, guarded, json, readJson } from '@/lib/http';
@@ -32,6 +32,25 @@ export async function POST(req: NextRequest) {
     const input = parseNewApplication(parsed.body);
     if (!input.ok) return fail(400, input.message);
     const { jobId, preferredDate, note } = input.value;
+    const store = await getStore();
+
+    // A graduate applies only for jobs in a skill they are training in: they must be enrolled in a course of
+    // the job's category. Kazi cannot check this (it never sees our enrolments), so we do, before calling it.
+    // A job Kazi does not know, or a closed one, goes on to Kazi, whose answer (400 or 409) is reported as before.
+    try {
+      const job = await getJob(jobId);
+      if (job && job.status === 'active') {
+        const skill = job.category.toLowerCase();
+        const courses = await Promise.all((await store.listEnrolments(guard.user.id)).map((e) => store.getCourse(e.course_id)));
+        if (!courses.some((course) => course?.category === skill)) {
+          return fail(403, `To apply for job ${jobId} you need to be enrolled in ${/^[aeiou]/.test(skill) ? 'an' : 'a'} ${skill} course. Enrol in one first, then apply.`);
+        }
+      }
+    } catch (err) {
+      const answer = respondToKazi(err, {});
+      if (answer) return answer;
+      throw err;
+    }
 
     let created;
     try {
@@ -53,7 +72,6 @@ export async function POST(req: NextRequest) {
       throw err;
     }
 
-    const store = await getStore();
     try {
       const row = await store.createKaziApplication({
         application_id: created.applicationId,

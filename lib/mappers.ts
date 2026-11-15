@@ -70,7 +70,21 @@ export function toEnrolment(row: EnrolmentRow, courseTitle: string, certificateN
   return { id: row.id, courseId: row.course_id, courseTitle, enrolledAt: isoSeconds(row.enrolled_at), certificateNo };
 }
 
-/** Kazi's Job as Ujuzi shows it: pay as whole shillings (the shared money rule), and the job's id as jobId. */
+/**
+ * Since Kazi Connect 1.5.0 a job opened from an event organiser's accepted offer takes one person per worker,
+ * and says so with places and placesFilled. Every other Kazi job leaves both out: it takes one person. They are
+ * not in our frozen copy of Kazi's contract (partner-tests/kazi_openapi.yaml, 1.2.1), so they are read here, and
+ * anything that is not a sensible whole number is treated as one place.
+ */
+function placesOfKaziJob(job: KaziJob): { places: number; placesOpen: number } {
+  const extra = job as KaziJob & { places?: unknown; placesFilled?: unknown };
+  const whole = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0;
+  if (!whole(extra.places) || extra.places < 1) return { places: 1, placesOpen: 1 };
+  const filled = whole(extra.placesFilled) ? extra.placesFilled : 0;
+  return { places: extra.places, placesOpen: Math.max(0, extra.places - filled) };
+}
+
+/** Kazi's Job as Ujuzi shows it: pay as whole shillings (the shared money rule), the job's id as jobId, and its places. */
 export function toJobMatch(job: KaziJob, category: JobMatch['category']): JobMatch {
   return {
     jobId: job.id,
@@ -81,6 +95,7 @@ export function toJobMatch(job: KaziJob, category: JobMatch['category']): JobMat
     duration: job.duration,
     urgent: job.urgent,
     payRange: { minKes: Math.round(job.payRange.min), maxKes: Math.round(job.payRange.max) },
+    ...placesOfKaziJob(job),
   };
 }
 

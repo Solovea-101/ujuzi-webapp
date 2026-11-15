@@ -52,14 +52,28 @@ describe('GET /api/courses/{courseId}/job-matches', () => {
     expect(res.status).toBe(200);
     expect(res.body.map((j: { jobId: string }) => j.jobId)).toEqual(['job_12345', 'job_12346']);
     for (const job of res.body) {
-      expectKeys(job, ['jobId', 'title', 'category', 'county', 'area', 'duration', 'urgent', 'payRange']);
+      expectKeys(job, ['jobId', 'title', 'category', 'county', 'area', 'duration', 'urgent', 'payRange', 'places', 'placesOpen']);
       expectKeys(job.payRange, ['minKes', 'maxKes']);
     }
     expect(res.body[0]).toEqual({
       jobId: 'job_12345', title: 'Event Catering Assistant', category: 'catering', county: 'Nairobi', area: 'Westlands',
-      duration: 'Part time, 3 months', urgent: true, payRange: { minKes: 15000, maxKes: 22000 },
+      duration: 'Part time, 3 months', urgent: true, payRange: { minKes: 15000, maxKes: 22000 }, places: 1, placesOpen: 1,
     });
     expect(kazi.stub.requests).toEqual(['GET /api/jobs?status=active&county=Nairobi&category=catering']);
+  });
+
+  it('shows how many places a job with several has, and how many are open (Kazi Connect 1.5.0)', async () => {
+    kazi.stub.jobs.push({ ...kazi.stub.jobs[0], id: 'job_12397', title: 'Ushers, Kamau wedding', places: 4, placesFilled: 1 });
+    const res = await (await graduate()).get('/api/courses/crs_501/job-matches');
+    const job = res.body.find((j: { jobId: string }) => j.jobId === 'job_12397');
+    expect(job).toMatchObject({ places: 4, placesOpen: 3 });
+    expect(res.body.find((j: { jobId: string }) => j.jobId === 'job_12345')).toMatchObject({ places: 1, placesOpen: 1 });
+  });
+
+  it('treats a job whose places make no sense as one place, rather than showing nonsense', async () => {
+    kazi.stub.jobs.push({ ...kazi.stub.jobs[0], id: 'job_12396', places: 'many', placesFilled: -2 } as unknown as typeof kazi.stub.jobs[0]);
+    const res = await (await graduate()).get('/api/courses/crs_501/job-matches');
+    expect(res.body.find((j: { jobId: string }) => j.jobId === 'job_12396')).toMatchObject({ places: 1, placesOpen: 1 });
   });
 
   it('shows pay as whole shillings, as the shared money rule says', async () => {
@@ -177,6 +191,52 @@ describe('POST /api/me/applications', () => {
     expectErrorBody(res.body, 'Kazi Connect did not accept this application: check that the job exists and the date is in the future');
     expect(JSON.stringify(res.body)).not.toContain('does not exist'); // Kazi's own message is not passed through
     expect((await (await graduate()).get('/api/me/applications')).body).toEqual([]);
+  });
+
+  it('answers 403 when the graduate is not enrolled in a course of the job\'s skill, and sends nothing to Kazi', async () => {
+    // Mwanaisha is enrolled only in crs_505 (accommodation); job_12345 is a catering job.
+    const g = await graduate(SEEDED.mwanaisha);
+    const res = await g.post('/api/me/applications').send(apply({ jobId: 'job_12345' }));
+    expect(res.status).toBe(403);
+    expectErrorBody(res.body, 'To apply for job job_12345 you need to be enrolled in a catering course. Enrol in one first, then apply.');
+    expect(kazi.stub.count('POST /api/applications')).toBe(0);
+    expect((await g.get('/api/me/applications')).body).toEqual([]);
+  });
+
+  it('says "an" before a skill that starts with a vowel', async () => {
+    kazi.stub.jobs.push({ ...kazi.stub.jobs[0], id: 'job_12398', category: 'events' });
+    const res = await (await graduate(SEEDED.mwanaisha)).post('/api/me/applications').send(apply({ jobId: 'job_12398' }));
+    expect(res.status).toBe(403);
+    expectErrorBody(res.body, 'To apply for job job_12398 you need to be enrolled in an events course. Enrol in one first, then apply.');
+  });
+
+  it('lets that graduate apply for a job in the skill they are enrolled in', async () => {
+    const res = await (await graduate(SEEDED.mwanaisha)).post('/api/me/applications').send(apply({ jobId: 'job_12348' })); // accommodation
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ jobId: 'job_12348', status: 'pending' });
+  });
+
+  it('lets them apply for the catering job as soon as they enrol in a catering course', async () => {
+    const g = await graduate(SEEDED.mwanaisha);
+    expect((await g.post('/api/enrolments').send({ courseId: 'crs_501' })).status).toBe(201);
+    const res = await g.post('/api/me/applications').send(apply({ jobId: 'job_12345' }));
+    expect(res.status).toBe(201);
+    expect(kazi.stub.applications.get(res.body.applicationId)?.studentId).toBe('grd_0103');
+  });
+
+  it('reads the job fresh from Kazi (its Endpoint 3) before applying, never from the cached job list', async () => {
+    await (await graduate()).get('/api/courses/crs_501/job-matches'); // fills the 5 minute cache
+    kazi.stub.requests.length = 0;
+    await applied();
+    const reads = kazi.stub.requests.indexOf('GET /api/jobs/job_12345');
+    expect(reads).toBeGreaterThanOrEqual(0);
+    expect(reads).toBeLessThan(kazi.stub.requests.indexOf('POST /api/applications'));
+  });
+
+  it('checks the skill against the job\'s category ignoring case, as Kazi\'s own filters do', async () => {
+    kazi.stub.jobs.push({ ...kazi.stub.jobs[0], id: 'job_12399', category: 'Catering' });
+    const res = await (await graduate()).post('/api/me/applications').send(apply({ jobId: 'job_12399' }));
+    expect(res.status).toBe(201);
   });
 
   it('answers 400 for a jobId with markup or path characters in it, without asking Kazi', async () => {

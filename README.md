@@ -127,7 +127,7 @@ curl -s -H "Authorization: Bearer $TOKEN" http://localhost:3000/api/courses/crs_
 ```
 
 ```json
-[{"jobId":"job_12348","title":"Cafeteria Server","category":"catering","county":"Nairobi","area":"Westlands","duration":"Lunch hours","urgent":true,"payRange":{"minKes":10000,"maxKes":14000}}]
+[{"jobId":"job_12348","title":"Cafeteria Server","category":"catering","county":"Nairobi","area":"Westlands","duration":"Lunch hours","urgent":true,"payRange":{"minKes":10000,"maxKes":14000},"places":1,"placesOpen":1}]
 ```
 
 (The reply is the list of matching jobs, here shortened to the first.) The county defaults to the course's own; add `?county=Kiambu` to look elsewhere. Answers can be up to 5 minutes old.
@@ -243,7 +243,7 @@ Every failure answers with one field, `message`, in plain English, and nothing i
 |---|---|---|
 | 400 | The request is wrong | Missing field, wrong type, unknown field, a date in the past, 30 February, a malformed certificate number or URL |
 | 401 | No valid key or token | Missing `X-API-Key`, a wrong key, or an expired login |
-| 403 | Not allowed | Staff deciding another centre's booking; a graduate calling a staff endpoint; staff sign-up when no invite code is set; a wrong current password when changing it |
+| 403 | Not allowed | Staff deciding another centre's booking; a graduate calling a staff endpoint; a graduate applying for a Kazi job without being enrolled in a course of its skill; staff sign-up when no invite code is set; a wrong current password when changing it |
 | 404 | No such id | A mistyped id, a cancelled booking, someone else's application |
 | 409 | Not allowed in the current state | Changing or cancelling a confirmed booking; a second pending booking for the same event; enrolling twice; applying for a Kazi job that is closed or already filled |
 | 405 | The URL does not accept that method | `PUT /api/courses` |
